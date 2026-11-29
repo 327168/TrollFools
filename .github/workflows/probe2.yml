@@ -1,0 +1,12 @@
+name: Probe2
+on:
+  workflow_dispatch:
+jobs:
+  mac15:
+    runs-on: macos-latest
+    steps:
+      - run: echo mac15
+  win:
+    runs-on: windows-latest
+    steps:
+      - run: echo win
