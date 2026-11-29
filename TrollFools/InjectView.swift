@@ -27,6 +27,8 @@ struct InjectView: View {
     @AppStorage var useFrameworkEnumerationFallback: Bool
     @AppStorage var injectStrategy: InjectorV3.Strategy
 
+    @AppStorage var forcedTargetPath: String
+
     init(_ app: App, urlList: [URL]) {
         self.app = app
         self.urlList = urlList
@@ -34,6 +36,7 @@ struct InjectView: View {
         _preferMainExecutable = AppStorage(wrappedValue: false, "PreferMainExecutable-\(app.bid)")
         _useFrameworkEnumerationFallback = AppStorage(wrappedValue: true, "UseFrameworkEnumerationFallback-\(app.bid)")
         _injectStrategy = AppStorage(wrappedValue: .lexicographic, "InjectStrategy-\(app.bid)")
+        _forcedTargetPath = AppStorage(wrappedValue: "", "ForcedTarget-\(app.bid)")
     }
 
     var body: some View {
@@ -136,6 +139,9 @@ struct InjectView: View {
             injector.preferMainExecutable = preferMainExecutable
             injector.useFrameworkEnumerationFallback = useFrameworkEnumerationFallback
             injector.injectStrategy = injectStrategy
+            if !forcedTargetPath.isEmpty {
+                injector.forcedTargetURL = app.url.appendingPathComponent(forcedTargetPath)
+            }
 
             try injector.inject(urlList, shouldPersist: true)
             return .success(SuccessPayload(
