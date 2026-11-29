@@ -12,6 +12,7 @@ struct InjectView: View {
     struct SuccessPayload {
         let logFileURL: URL?
         let didUseFallback: Bool
+        let forcedTargetNotice: String?
     }
 
     @EnvironmentObject var appList: AppListModel
@@ -62,9 +63,10 @@ struct InjectView: View {
                 case let .success(payload):
                     SuccessView(
                         title: NSLocalizedString("Completed", comment: ""),
-                        subtitle: payload.didUseFallback
-                            ? NSLocalizedString("Completed with compatibility mode. The plug-in may start working after opening some app features.", comment: "")
-                            : nil,
+                        subtitle: payload.forcedTargetNotice
+                            ?? (payload.didUseFallback
+                                ? NSLocalizedString("Completed with compatibility mode. The plug-in may start working after opening some app features.", comment: "")
+                                : nil),
                         logFileURL: payload.logFileURL
                     )
                     .onAppear {
@@ -144,9 +146,21 @@ struct InjectView: View {
             }
 
             try injector.inject(urlList, shouldPersist: true)
+
+            let notice: String?
+            if let reason = injector.forcedTargetRejectedReason {
+                notice = String(
+                    format: NSLocalizedString("The selected injection target was skipped (%@), so an automatic target was used instead.", comment: ""),
+                    reason
+                )
+            } else {
+                notice = nil
+            }
+
             return .success(SuccessPayload(
                 logFileURL: injector.latestLogFileURL,
-                didUseFallback: injector.didUseMachOEnumerationFallback
+                didUseFallback: injector.didUseMachOEnumerationFallback,
+                forcedTargetNotice: notice
             ))
 
         } catch {
