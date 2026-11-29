@@ -315,3 +315,10 @@
 
 /* No comment provided by engineer. */
 "You’ve selected at least one Debian Package “%@”. We’re here to remind you that it will not work as it was in a jailbroken environment. Please make sure you know what you’re doing." = "你至少选择了一个 Debian 软件包 “%@”。请留意，它通常不会像在越狱环境当中那样工作，甚至完全不起作用。请确保你知道自己在做些什么。";
+"Injection Target" = "注入目标";
+"Automatic" = "自动";
+"Main Executable" = "主程序";
+"Frameworks" = "Framework";
+"Other Mach-O" = "其他 Mach-O";
+"When set to Automatic, TrollFools picks the target Mach-O by strategy and compatibility fallback." = "自动时由 TrollFools 按注入策略和兼容模式回退挑选目标。";
+"Pin the plug-in to one Mach-O: the main executable, a framework, or a bare dylib. Keep it on Automatic unless you know which one to pick." = "把插件固定注入到某一个 Mach-O：主程序、某个 Framework，或者 Frameworks 里的裸 dylib。不清楚就保持自动。";
