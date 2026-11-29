@@ -105,10 +105,16 @@ struct SettingsView: View {
         }
     }
 }
+
 struct InjectionTargetPickerView: View {
+    struct Item: Hashable {
+        let url: URL
+        let loadedAtLaunch: Bool
+    }
+
     struct Group {
         let title: String
-        let urls: [URL]
+        let items: [Item]
     }
 
     let app: App
@@ -128,7 +134,7 @@ struct InjectionTargetPickerView: View {
                 Button {
                     forcedTarget = ""
                 } label: {
-                    selectionRow(NSLocalizedString("Automatic", comment: ""), detail: nil, selected: forcedTarget.isEmpty)
+                    selectionRow(NSLocalizedString("Automatic", comment: ""), detail: nil, selected: forcedTarget.isEmpty, enabled: true)
                 }
             } footer: {
                 Text(NSLocalizedString("When set to Automatic, TrollFools picks the target Mach-O by strategy and compatibility fallback.", comment: ""))
@@ -145,18 +151,26 @@ struct InjectionTargetPickerView: View {
 
             ForEach(groups, id: \.title) { group in
                 Section(header: Text(group.title)) {
-                    ForEach(group.urls, id: \.self) { url in
+                    ForEach(group.items, id: \.url) { item in
                         Button {
-                            forcedTarget = relativePath(of: url)
+                            forcedTarget = relativePath(of: item.url)
                         } label: {
                             selectionRow(
-                                url.lastPathComponent,
-                                detail: subtitle(of: url),
-                                selected: forcedTarget == relativePath(of: url)
+                                item.url.lastPathComponent,
+                                detail: detailText(for: item),
+                                selected: forcedTarget == relativePath(of: item.url),
+                                enabled: item.loadedAtLaunch
                             )
                         }
+                        .disabled(!item.loadedAtLaunch)
                     }
                 }
+            }
+
+            Section {
+                Text(NSLocalizedString("Only Mach-Os that the app loads at launch can be chosen. Others would be loaded too late and may crash the app, so they are disabled.", comment: ""))
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
             }
         }
         .navigationTitle(NSLocalizedString("Injection Target", comment: ""))
@@ -165,11 +179,11 @@ struct InjectionTargetPickerView: View {
     }
 
     @ViewBuilder
-    private func selectionRow(_ title: String, detail: String?, selected: Bool) -> some View {
+    private func selectionRow(_ title: String, detail: String?, selected: Bool, enabled: Bool) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .foregroundColor(.primary)
+                    .foregroundColor(enabled ? .primary : .secondary)
                 if let detail {
                     Text(detail)
                         .font(.caption)
@@ -184,9 +198,12 @@ struct InjectionTargetPickerView: View {
         }
     }
 
-    private func subtitle(of url: URL) -> String? {
-        let path = relativePath(of: url)
-        return path.contains("/") ? path : nil
+    private func detailText(for item: Item) -> String? {
+        let path = relativePath(of: item.url)
+        if item.loadedAtLaunch {
+            return path.contains("/") ? path : nil
+        }
+        return path + NSLocalizedString(" · not loaded at launch", comment: "")
     }
 
     private func relativePath(of url: URL) -> String {
@@ -203,31 +220,35 @@ struct InjectionTargetPickerView: View {
             let injector = try InjectorV3(app.url)
             let all = try injector.frameworkMachOsInBundle(app.url)
             let mainPath = injector.executableURL.standardizedFileURL.path
+            let chainPaths = Set(((try? injector.linkedDylibsRecursivelyOfMachO(injector.executableURL)) ?? [])
+                .map { $0.standardizedFileURL.path })
 
-            var mainURLs: [URL] = []
-            var frameworkURLs: [URL] = []
-            var otherURLs: [URL] = []
+            var mainItems: [Item] = []
+            var frameworkItems: [Item] = []
+            var otherItems: [Item] = []
 
             for url in all {
                 let path = url.standardizedFileURL.path
+                let loaded = path == mainPath || chainPaths.contains(path)
+                let item = Item(url: url, loadedAtLaunch: loaded)
                 if path == mainPath {
-                    mainURLs.append(url)
+                    mainItems.append(item)
                 } else if path.contains(".framework/") {
-                    frameworkURLs.append(url)
+                    frameworkItems.append(item)
                 } else {
-                    otherURLs.append(url)
+                    otherItems.append(item)
                 }
             }
 
             var result: [Group] = []
-            if !mainURLs.isEmpty {
-                result.append(Group(title: NSLocalizedString("Main Executable", comment: ""), urls: mainURLs))
+            if !mainItems.isEmpty {
+                result.append(Group(title: NSLocalizedString("Main Executable", comment: ""), items: mainItems))
             }
-            if !frameworkURLs.isEmpty {
-                result.append(Group(title: NSLocalizedString("Frameworks", comment: ""), urls: frameworkURLs))
+            if !frameworkItems.isEmpty {
+                result.append(Group(title: NSLocalizedString("Frameworks", comment: ""), items: frameworkItems))
             }
-            if !otherURLs.isEmpty {
-                result.append(Group(title: NSLocalizedString("Other Mach-O", comment: ""), urls: otherURLs))
+            if !otherItems.isEmpty {
+                result.append(Group(title: NSLocalizedString("Other Mach-O", comment: ""), items: otherItems))
             }
 
             groups = result
