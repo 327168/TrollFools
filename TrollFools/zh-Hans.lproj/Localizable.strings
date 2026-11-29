@@ -322,3 +322,11 @@
 "Other Mach-O" = "其他 Mach-O";
 "When set to Automatic, TrollFools picks the target Mach-O by strategy and compatibility fallback." = "自动时由 TrollFools 按注入策略和兼容模式回退挑选目标。";
 "Pin the plug-in to one Mach-O: the main executable, a framework, or a bare dylib. Keep it on Automatic unless you know which one to pick." = "把插件固定注入到某一个 Mach-O：主程序、某个 Framework，或者 Frameworks 里的裸 dylib。不清楚就保持自动。";
+"Target file no longer exists." = "目标文件已不存在。";
+"Target is not a Mach-O file." = "目标不是 Mach-O 文件。";
+"Target is encrypted." = "目标已加密。";
+"Failed to read the main executable’s dependencies." = "无法读取主程序的依赖列表。";
+"Target is not loaded at app launch." = "该目标不在启动时加载。";
+"The selected injection target was skipped (%@), so an automatic target was used instead." = "所选注入目标被跳过（%@），已改用自动选择的目标。";
+"Only Mach-Os that the app loads at launch can be chosen. Others would be loaded too late and may crash the app, so they are disabled." = "只能选择 App 启动时会加载的 Mach-O。其它文件加载得太晚，可能导致 App 闪退，因此已禁用。";
+" · not loaded at launch" = " · 不在启动时加载";
