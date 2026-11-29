@@ -41,6 +41,9 @@ final class InjectorV3 {
     /// 手动指定的注入目标；nil 表示按原有策略自动选择。
     var forcedTargetURL: URL?
 
+    /// 强制目标被拒绝的原因（nil 表示可用）。用于在结果页提示用户。
+    var forcedTargetRejectedReason: String?
+
     let logger: DDLog
     let loggerType: LoggerType
 
