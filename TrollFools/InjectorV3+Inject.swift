@@ -206,6 +206,17 @@ extension InjectorV3 {
     // MARK: - Path Finder
 
     fileprivate func locateAvailableMachO() throws -> URL? {
+        if let forcedTargetURL {
+            if FileManager.default.fileExists(atPath: forcedTargetURL.path),
+               isMachO(forcedTargetURL),
+               (try? isProtectedMachO(forcedTargetURL)) == false
+            {
+                DDLogWarn("Using forced target Mach-O: \(forcedTargetURL.path)", ddlog: logger)
+                return forcedTargetURL
+            }
+            DDLogError("Forced target is not usable, falling back to auto: \(forcedTargetURL.path)", ddlog: logger)
+        }
+
         let allMachOs = try frameworkMachOsInBundle(bundleURL)
 
         DDLogInfo("Mach-O scan: \(allMachOs.count) candidates in \(bundleURL.lastPathComponent)", ddlog: logger)
