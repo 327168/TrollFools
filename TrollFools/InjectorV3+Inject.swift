@@ -7,6 +7,7 @@
 
 import CocoaLumberjackSwift
 import Foundation
+import OrderedCollections
 
 extension InjectorV3 {
     enum Strategy: String, CaseIterable {
@@ -205,16 +206,50 @@ extension InjectorV3 {
 
     // MARK: - Path Finder
 
+    /// 校验手动指定的注入目标。返回 nil 表示可用，否则返回拒绝原因。
+    ///
+    /// 只在目标于启动时就会被加载的情况下才允许注入：
+    /// 注入的 LC_LOAD_DYLIB 只在目标 Mach-O 被加载时才生效，若目标在启动之后才被
+    /// dlopen（或根本不被加载），插件要么不生效，要么在插件初始化时崩溃。
+    fileprivate func validateForcedTarget(_ target: URL) -> String? {
+        guard FileManager.default.fileExists(atPath: target.path) else {
+            return NSLocalizedString("Target file no longer exists.", comment: "")
+        }
+        guard isMachO(target) else {
+            return NSLocalizedString("Target is not a Mach-O file.", comment: "")
+        }
+        if (try? isProtectedMachO(target)) == true {
+            return NSLocalizedString("Target is encrypted.", comment: "")
+        }
+        if target.standardizedFileURL.path == executableURL.standardizedFileURL.path {
+            return nil
+        }
+
+        let chain: OrderedSet<URL>
+        do {
+            chain = try linkedDylibsRecursivelyOfMachO(executableURL)
+        } catch {
+            return NSLocalizedString("Failed to read the main executable’s dependencies.", comment: "")
+        }
+
+        let chainPaths = Set(chain.map { $0.standardizedFileURL.path })
+        guard chainPaths.contains(target.standardizedFileURL.path) else {
+            return NSLocalizedString("Target is not loaded at app launch.", comment: "")
+        }
+
+        return nil
+    }
+
     fileprivate func locateAvailableMachO() throws -> URL? {
         if let forcedTargetURL {
-            if FileManager.default.fileExists(atPath: forcedTargetURL.path),
-               isMachO(forcedTargetURL),
-               (try? isProtectedMachO(forcedTargetURL)) == false
-            {
+            if let reason = validateForcedTarget(forcedTargetURL) {
+                forcedTargetRejectedReason = reason
+                DDLogError("Forced target rejected (\(reason)): \(forcedTargetURL.path)", ddlog: logger)
+            } else {
+                forcedTargetRejectedReason = nil
                 DDLogWarn("Using forced target Mach-O: \(forcedTargetURL.path)", ddlog: logger)
                 return forcedTargetURL
             }
-            DDLogError("Forced target is not usable, falling back to auto: \(forcedTargetURL.path)", ddlog: logger)
         }
 
         let allMachOs = try frameworkMachOsInBundle(bundleURL)
