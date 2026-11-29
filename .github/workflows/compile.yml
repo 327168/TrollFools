@@ -61,3 +61,13 @@ jobs:
           make package
           cp packages/*.tipa .
           find .theos/obj -name "*.dSYM" -exec cp -r {} . \;
+
+      # 上游这个 workflow 原本不保存产物，这里补一步，跑完才能在运行页下载
+      - name: Upload Packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: TrollFools-tipa-${{ github.run_number }}
+          path: |
+            *.tipa
+            *.deb
+          if-no-files-found: error
