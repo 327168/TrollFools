@@ -38,6 +38,9 @@ final class InjectorV3 {
     var injectStrategy: Strategy = .lexicographic
     var didUseMachOEnumerationFallback: Bool = false
 
+    /// 手动指定的注入目标；nil 表示按原有策略自动选择。
+    var forcedTargetURL: URL?
+
     let logger: DDLog
     let loggerType: LoggerType
 
